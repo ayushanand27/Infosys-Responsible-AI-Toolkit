@@ -52,37 +52,38 @@ anonymizer = AnonymizerEngine()
 deanonymizer = DeanonymizeEngine()
 tokenizer=XLMRobertaTokenizerFast.from_pretrained("../models/roberta")
 def chunk_text(text,chunk_size=500):
-    sentences=sent_tokenize(text)
-    chunks=[]
-    current_chunk=[]
+    """Split text into chunks of whole sentences, each at most chunk_size tokens.
+
+    Returns (chunk, start) pairs where chunk is exactly text[start:start + len(chunk)], so
+    positions found in a chunk map straight back to the original text and the text between
+    sentences (newlines, extra spaces) is not lost.
+    """
+    # Where each sentence sits in the original text
+    spans=[]
     text_position=0
-    for sentence in sentences:
+    for sentence in sent_tokenize(text):
         sentence_start = text.find(sentence, text_position)
         if sentence_start==-1:
-            sentence_start=text_position
-        tokens=tokenizer.encode(" ".join(current_chunk+[sentence]),add_special_tokens=True)
-        if len(tokens)<=chunk_size:
-            current_chunk.append(sentence)
-        else:
-            if current_chunk:
-                chunk_text_str = " ".join(current_chunk)
-                # Fix: Ensure chunk_start is never negative
-                search_start = max(0, text_position - len(chunk_text_str))
-                chunk_start = text.find(chunk_text_str, search_start)
-                if chunk_start == -1:
-                    chunk_start = 0  # Fallback to beginning
-                chunks.append((chunk_text_str, chunk_start))
-                text_position = chunk_start + len(chunk_text_str)
+            # The tokenizer changed this sentence; keep the rest of the text as one piece rather than lose it
+            if text_position < len(text):
+                spans.append((text_position, len(text)))
+            text_position = len(text)
+            break
+        spans.append((sentence_start, sentence_start + len(sentence)))
+        text_position = sentence_start + len(sentence)
 
-            current_chunk=[sentence]
-    if current_chunk:
-
-        chunk_text_str = " ".join(current_chunk)
-        search_start = max(0, text_position - len(chunk_text_str))
-        chunk_start = text.find(chunk_text_str, search_start)
-        if chunk_start == -1:
-            chunk_start = max(0, text_position - len(chunk_text_str))
-        chunks.append((chunk_text_str, chunk_start))
+    chunks=[]
+    chunk_start = chunk_end = None
+    for sentence_start, sentence_end in spans:
+        if chunk_start is not None:
+            tokens=tokenizer.encode(text[chunk_start:sentence_end],add_special_tokens=True)
+            if len(tokens)<=chunk_size:
+                chunk_end = sentence_end
+                continue
+            chunks.append((text[chunk_start:chunk_end], chunk_start))
+        chunk_start, chunk_end = sentence_start, sentence_end
+    if chunk_start is not None:
+        chunks.append((text[chunk_start:chunk_end], chunk_start))
 
     return chunks
 
@@ -433,9 +434,13 @@ class TextPrivacy:
 
         chunks = chunk_text(text, chunk_size=500)
         anonymized_chunks = []
+        previous_end = 0
         
         for i, (chunk_text_part, chunk_start_pos) in enumerate(chunks):
             print(f"Processing portfolio chunk {i+1}/{len(chunks)} at position {chunk_start_pos}")
+            # Keep the original text between chunks (newlines, spaces)
+            anonymized_chunks.append(text[previous_end:chunk_start_pos])
+            previous_end = chunk_start_pos + len(chunk_text_part)
             
             try:
                 partial_results = analyzer.analyze(
@@ -468,7 +473,8 @@ class TextPrivacy:
                 log.error(f"Error processing portfolio chunk {i+1}: {e}")
                 anonymized_chunks.append(chunk_text_part)
         
-        return " ".join(anonymized_chunks)
+        anonymized_chunks.append(text[previous_end:])
+        return "".join(anonymized_chunks)
 
 
     def chunk_analyze_and_anonymize_unified(self, text, pii_entities_to_be_redacted, exclusion, score_threshold, sp_recog, dict_operators):
@@ -483,9 +489,13 @@ class TextPrivacy:
        
         chunks = chunk_text(text, chunk_size=500)
         anonymized_chunks = []
+        previous_end = 0
         
         for i, (chunk_text_part, chunk_start_pos) in enumerate(chunks):
             print(f"Processing chunk {i+1}/{len(chunks)} at position {chunk_start_pos}")
+            # Keep the original text between chunks (newlines, spaces)
+            anonymized_chunks.append(text[previous_end:chunk_start_pos])
+            previous_end = chunk_start_pos + len(chunk_text_part)
             
             try:
              
@@ -525,8 +535,9 @@ class TextPrivacy:
                 # Fallback: keep original chunk
                 anonymized_chunks.append(chunk_text_part)
         
-        # 4. Combine all anonymized chunks
-        final_anonymized_text = " ".join(anonymized_chunks)
+        # 4. Combine all anonymized chunks with the original text between them
+        anonymized_chunks.append(text[previous_end:])
+        final_anonymized_text = "".join(anonymized_chunks)
         print(f"Successfully combined {len(anonymized_chunks)} chunks")
         
         return final_anonymized_text
