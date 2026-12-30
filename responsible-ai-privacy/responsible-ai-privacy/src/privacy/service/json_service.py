@@ -81,6 +81,7 @@ class JSONService:
     @staticmethod
     def process_dict(data, batch_analyzer, batch_anonymizer, language, keys_to_skip,acc_name,exclusion,pii_entities_to_be_redacted,score_threshold,sp_recog):
         anonymized_data = {}
+        plain_fields = {}
         for key, value in data.items():
             if isinstance(value, list):
                 anonymized_list = []
@@ -150,8 +151,19 @@ class JSONService:
                     else:
                         anonymized_list.append(item)
                 anonymized_data[key] = anonymized_list
+            elif isinstance(value, dict):
+                nested = JSONService.process_dict(value, batch_analyzer, batch_anonymizer, language, keys_to_skip,acc_name,exclusion,pii_entities_to_be_redacted,score_threshold,sp_recog)
+                if nested is None or nested == 404:
+                    return nested
+                anonymized_data[key] = nested
             else:
+                plain_fields[key] = value
                 anonymized_data[key] = value
+        if plain_fields:
+            anonymized_fields = JSONService.process_list([plain_fields], batch_analyzer, batch_anonymizer, language, keys_to_skip,acc_name,exclusion,pii_entities_to_be_redacted,score_threshold,sp_recog)
+            if anonymized_fields is None or anonymized_fields == 404:
+                return anonymized_fields
+            anonymized_data.update(anonymized_fields[0])
         return anonymized_data
 
     @staticmethod
