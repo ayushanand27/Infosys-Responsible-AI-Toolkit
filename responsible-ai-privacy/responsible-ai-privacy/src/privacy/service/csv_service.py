@@ -2,7 +2,7 @@ import pandas as pd
 import io
 import logging
 import tempfile
-from presidio_analyzer import AnalyzerEngine, BatchAnalyzerEngine
+from presidio_analyzer import AnalyzerEngine, BatchAnalyzerEngine, Pattern, PatternRecognizer
 from presidio_anonymizer import AnonymizerEngine, BatchAnonymizerEngine
 from privacy.service.imagePrivacy import AttributeDict, ImagePrivacy
 from privacy.service.api_req import ApiCall
