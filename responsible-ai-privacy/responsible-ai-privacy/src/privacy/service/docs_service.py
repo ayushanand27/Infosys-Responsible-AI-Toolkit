@@ -129,12 +129,12 @@ class DOCService:
 
             for paragraph in doc_file.paragraphs:
                 threads = []
-                thread = threading.Thread(target=DOCService.process_text, args=(paragraph, payload, id))
+                thread = threading.Thread(target=DOCService.process_text, args=(paragraph, payload, request_id))
                 thread.start()
                 threads.append(thread)
                 for run in paragraph.runs:
                     if run._element.xpath('.//pic:blipFill/a:blip'):
-                        thread = threading.Thread(target=DOCService.processImages, args=(paragraph, run, payload, id))
+                        thread = threading.Thread(target=DOCService.process_images, args=(run, payload, request_id))
                         thread.start()
                         threads.append(thread)
                 for thread in threads:
