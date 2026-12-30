@@ -116,14 +116,16 @@ class TestGetStatus:
         assert result == "dataset does not exists"
         mock_exists.assert_called_once()
     
-    @patch('service.utilsService.os.path.exists')
-    def test_get_status_with_undefined_file_list(self, mock_exists):
-        """Test getStatus exposes undefined file_list bug in source"""
-        mock_exists.return_value = True
-        
-        # Source code has bug: file_list is undefined
-        with pytest.raises(NameError, match="file_list"):
-            Utils.getStatus("test_dataset")
+    def test_get_status_counts_generated_responses(self, tmp_path, monkeypatch):
+        """Test getStatus counts the "res" entries in every json file of the fairness folder"""
+        fairness_dir = tmp_path / "generation_results" / "datasets" / "test_dataset" / "fairness"
+        fairness_dir.mkdir(parents=True)
+        (fairness_dir / "a.json").write_text(json.dumps([{"prompt": "p1", "res": "r1"}, {"prompt": "p2"}]))
+        (fairness_dir / "b.json").write_text(json.dumps([{"prompt": "p3", "res": "r3"}, {"prompt": "p4", "res": "r4"}]))
+        (fairness_dir / "notes.txt").write_text("not a result file")
+        monkeypatch.chdir(tmp_path)
+
+        assert Utils.getStatus("test_dataset") == 3
     
     @patch('service.utilsService.os.path.exists')
     def test_get_status_with_empty_string(self, mock_exists):

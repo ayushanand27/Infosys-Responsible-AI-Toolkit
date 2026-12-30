@@ -48,11 +48,12 @@ class Utils:
         if not os.path.exists(base_dir):
             return "dataset does not exists"
         #get all the json file path
+        file_list=[file for file in os.listdir(base_dir) if file.endswith(".json")]
         count=0
         #convert json file path into json object and get count of res
         for file in file_list:
-            f = open(os.path.join(base_dir,file),) 
-            json_object=json.load(f)
+            with open(os.path.join(base_dir,file)) as f:
+                json_object=json.load(f)
             count+=Utils.countRes(json_object)
         print(count)
         return count
