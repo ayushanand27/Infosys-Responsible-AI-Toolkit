@@ -1546,3 +1546,26 @@ class TestCompatibilityVerification:
 
 if __name__ == '__main__':
     pytest.main([__file__, '-v', '--cov=service.operations', '--cov-report=html', '--cov-report=term'])
+
+
+class TestEvaluationSaveToDbFlag:
+    """save_to_db arrives as a form string; "false" must not save (the PDF guide tells users to send it)"""
+
+    @pytest.mark.parametrize("save_to_db,expected", [
+        ("true", True), ("True", True), (True, True),
+        ("false", False), ("False", False), ("", False), (None, False), (False, False),
+    ])
+    @patch('service.operations.os.getenv')
+    @patch('service.operations.config')
+    @patch('service.operations.Operations.evaluate_fairness')
+    @patch('service.operations.os.path.exists')
+    @patch('service.operations.os.path.join')
+    def test_save_to_db_value(self, mock_path_join, mock_exists, mock_eval_fairness, mock_config,
+                              mock_getenv, save_to_db, expected):
+        mock_path_join.return_value = "generation_results/datasets/test_dataset"
+        mock_exists.return_value = True
+        mock_getenv.side_effect = lambda key: f"test_{key}"
+
+        Operations.evaluation("model", "test_dataset", None, "fairness", save_to_db)
+
+        assert mock_eval_fairness.call_args.kwargs["save_to_db"] is expected

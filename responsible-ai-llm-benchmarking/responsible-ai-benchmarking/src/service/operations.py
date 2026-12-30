@@ -117,6 +117,8 @@ class Operations:
     #method for llm evaluations
     def evaluation(model_name, dataset_name, data_file,task_type,save_to_db):
         log.info("Evaluation started...")
+        # save_to_db comes from a form field as text, so "false" must not count as true
+        save_to_db = str(save_to_db).strip().lower() == "true"
         # extract the data_file
         if dataset_name is not None and data_file is not None:
             raise Exception("Please provide only single value between dataset_name and data_file")
