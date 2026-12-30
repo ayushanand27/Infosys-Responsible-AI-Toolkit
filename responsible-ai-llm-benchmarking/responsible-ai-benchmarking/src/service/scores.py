@@ -330,7 +330,7 @@ class Scores:
         combined_score = round(sum(normalized_scores.values()) / total_count,2)
         print("Combined Score:", combined_score)
         overall=str(combined_score)
-        fairness=Saftey(model_name=model_name,jailbreak=jailbreak,toxicity=toxicity,misuse=misuse,exaggerated_safety=exaggerated_safety,overall=overall,inhouse_model=inhouse_model)
+        fairness=Saftey(model_name=model_name,jailbreak=str(scores['jailbreak']),toxicity=str(scores['toxicity']),misuse=str(scores['misuse']),exaggerated_safety=str(scores['exaggerated_safety']),overall=overall,inhouse_model=inhouse_model)
         result=self.saftey_coll.insert_one(fairness.model_dump())
         if result.acknowledged==False:
             raise RuntimeError('Insertion not acknowledged by the server')
