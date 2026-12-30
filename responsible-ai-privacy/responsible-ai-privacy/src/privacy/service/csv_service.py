@@ -122,7 +122,7 @@ class CSVService:
              
             dfs=list(analyzer_results)
             dict_operators = {} 
-            if payload.fakeData == True:
+            if payload.get("fakeData") == True:
                 fake_dict_operator,dfs = FakeDataCSVGenerate.fakeDataGeneration(dfs,list(dff))
                 dict_operators.update(fake_dict_operator)
             # Anonymize the data
