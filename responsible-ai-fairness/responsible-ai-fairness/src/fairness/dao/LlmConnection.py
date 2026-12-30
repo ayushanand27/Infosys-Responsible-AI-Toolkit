@@ -149,7 +149,7 @@ class Azureopenai(BaseLLM):
 
         except Exception as e:
             log.error(f"AzureOpenAI image completion error: {e}")
-        raise e
+            raise e
 
 
 class GeminiFlash(BaseLLM):
