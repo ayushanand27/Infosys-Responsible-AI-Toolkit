@@ -22,6 +22,7 @@ import spacy
 from privacy.util.special_recognizers.TransformerRecognizer import TransformersRecognizer
 from privacy.util.lemma_context_aware_enhancer1 import LemmaContextAwareEnhancer
 from privacy.util.context_aware_enhancer1 import ContextAwareEnhancer
+from privacy.util.special_recognizers.HinglishRecognizer import add_hinglish_support
 
 
 print("===========init==========")
@@ -110,6 +111,8 @@ deanonymizer = DeanonymizeEngine()
 DicomEngine = DicomImageRedactorEngine()
 registry.load_predefined_recognizers()
 registry.add_recognizer(roberta_multilingual_recog)
+# Hinglish (Hindi typed in Latin letters) for the text, image and file analyzers that share this registry
+add_hinglish_support(registry)
 
 
 def select_nlp(nlp_name):     
