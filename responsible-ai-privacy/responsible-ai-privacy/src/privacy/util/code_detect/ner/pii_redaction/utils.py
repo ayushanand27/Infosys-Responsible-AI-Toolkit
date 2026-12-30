@@ -124,7 +124,7 @@ def redact_pii_text(text, secrets, replacements, add_references=False):
                 continue
             modified = True
             subtext = text[step : max(step, secret["start"])]  #  Prevent negative slices
-            subpart = subtext if subtext else " "
+            subpart = subtext
             subparts.append(subpart)
             if secret["value"] in replaced_secrets:
                 replacement = replaced_secrets[secret["value"]]
